@@ -1,0 +1,13 @@
+/vendor/
+/database/*.sqlite
+/database/*.sqlite-journal
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+/tmp/
+/.vscode/
+.idea/
