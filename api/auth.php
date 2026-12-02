@@ -2,7 +2,7 @@
 //api/auth.php
 session_start();
 require_once '../database/conexion.php';
-header('Content-Type: applicacion/json');
+header('Content-Type: application/json; charset=utf-8');
 
 $datos = json_decode(file_get_contents('php://input'),true);
 

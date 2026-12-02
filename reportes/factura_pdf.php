@@ -13,11 +13,7 @@ if ($id <= 0) {
 }
 
 try {
-    $tablas = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('cotizaciones','cotizacion')")->fetchAll(PDO::FETCH_COLUMN);
-    $tablaCab = in_array('cotizaciones', $tablas, true) ? 'cotizaciones' : (in_array('cotizacion', $tablas, true) ? 'cotizacion' : null);
-    if (!$tablaCab) throw new Exception('No existe tabla de cotizaciones.');
-
-    $stmt = $pdo->prepare("SELECT id, nombre_cliente, fecha, total FROM $tablaCab WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT id, nombre_cliente, TO_CHAR(fecha, 'YYYY-MM-DD HH24:MI:SS') AS fecha, total FROM cotizaciones WHERE id = ?");
     $stmt->execute([$id]);
     $cot = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$cot) {
@@ -29,7 +25,8 @@ try {
     $stmtDet = $pdo->prepare("SELECT d.cantidad, d.precio_linea, e.sku, e.marca, e.modelo, e.categoria, e.precio_unitario
                               FROM detalles_cotizacion d
                               LEFT JOIN equipos e ON e.id = d.equipo_id
-                              WHERE d.cotizacion_id = ?");
+                              WHERE d.cotizacion_id = ?
+                              ORDER BY d.id ASC");
     $stmtDet->execute([$id]);
     $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
 

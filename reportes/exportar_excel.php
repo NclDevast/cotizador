@@ -9,9 +9,6 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 
 try {
-    $tablas = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('cotizaciones','cotizacion')")->fetchAll(PDO::FETCH_COLUMN);
-    $tablaCab = in_array('cotizaciones', $tablas, true) ? 'cotizaciones' : (in_array('cotizacion', $tablas, true) ? 'cotizacion' : null);
-
     $spreadsheet = new Spreadsheet();
     $spreadsheet->getProperties()
         ->setCreator('CotizaTech ESPE')
@@ -33,19 +30,17 @@ try {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
     ]);
 
+    $rows = $pdo->query("SELECT id, nombre_cliente, TO_CHAR(fecha, 'YYYY-MM-DD HH24:MI:SS') AS fecha, total FROM cotizaciones ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
     $rowNum = 2;
     $totalGeneral = 0;
-    if ($tablaCab) {
-        $rows = $pdo->query("SELECT id, nombre_cliente, fecha, total FROM $tablaCab ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($rows as $r) {
-            $sheet->setCellValue('A' . $rowNum, $r['id']);
-            $sheet->setCellValue('B' . $rowNum, $r['nombre_cliente']);
-            $sheet->setCellValue('C' . $rowNum, $r['fecha']);
-            $sheet->setCellValue('D' . $rowNum, (float)$r['total']);
-            $sheet->getStyle('D' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $totalGeneral += (float)$r['total'];
-            $rowNum++;
-        }
+    foreach ($rows as $r) {
+        $sheet->setCellValue('A' . $rowNum, $r['id']);
+        $sheet->setCellValue('B' . $rowNum, $r['nombre_cliente']);
+        $sheet->setCellValue('C' . $rowNum, $r['fecha']);
+        $sheet->setCellValue('D' . $rowNum, (float)$r['total']);
+        $sheet->getStyle('D' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+        $totalGeneral += (float)$r['total'];
+        $rowNum++;
     }
 
     if ($rowNum > 2) {
@@ -78,25 +73,24 @@ try {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
     ]);
 
+    $sql = "SELECT c.id AS cotizacion_id, c.nombre_cliente, TO_CHAR(c.fecha, 'YYYY-MM-DD HH24:MI:SS') AS fecha,
+                   e.sku, e.marca, e.modelo, d.cantidad, d.precio_linea
+            FROM detalles_cotizacion d
+            INNER JOIN cotizaciones c ON c.id = d.cotizacion_id
+            LEFT JOIN equipos e ON e.id = d.equipo_id
+            ORDER BY c.id DESC, d.id ASC";
+    $det = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     $r2 = 2;
-    if ($tablaCab) {
-        $sql = "SELECT c.id AS cotizacion_id, c.nombre_cliente, c.fecha, e.sku, e.marca, e.modelo, d.cantidad, d.precio_linea
-                FROM detalles_cotizacion d
-                INNER JOIN $tablaCab c ON c.id = d.cotizacion_id
-                LEFT JOIN equipos e ON e.id = d.equipo_id
-                ORDER BY c.id DESC, d.id ASC";
-        $det = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($det as $drow) {
-            $sheet2->setCellValue('A' . $r2, $drow['cotizacion_id']);
-            $sheet2->setCellValue('B' . $r2, $drow['nombre_cliente']);
-            $sheet2->setCellValue('C' . $r2, $drow['fecha']);
-            $sheet2->setCellValue('D' . $r2, $drow['sku'] ?? '');
-            $sheet2->setCellValue('E' . $r2, trim(($drow['marca'] ?? '') . ' ' . ($drow['modelo'] ?? '')));
-            $sheet2->setCellValue('F' . $r2, (int)$drow['cantidad']);
-            $sheet2->setCellValue('G' . $r2, (float)$drow['precio_linea']);
-            $sheet2->getStyle('G' . $r2)->getNumberFormat()->setFormatCode('#,##0.00');
-            $r2++;
-        }
+    foreach ($det as $drow) {
+        $sheet2->setCellValue('A' . $r2, $drow['cotizacion_id']);
+        $sheet2->setCellValue('B' . $r2, $drow['nombre_cliente']);
+        $sheet2->setCellValue('C' . $r2, $drow['fecha']);
+        $sheet2->setCellValue('D' . $r2, $drow['sku'] ?? '');
+        $sheet2->setCellValue('E' . $r2, trim(($drow['marca'] ?? '') . ' ' . ($drow['modelo'] ?? '')));
+        $sheet2->setCellValue('F' . $r2, (int)$drow['cantidad']);
+        $sheet2->setCellValue('G' . $r2, (float)$drow['precio_linea']);
+        $sheet2->getStyle('G' . $r2)->getNumberFormat()->setFormatCode('#,##0.00');
+        $r2++;
     }
     foreach (['A' => 12, 'B' => 30, 'C' => 20, 'D' => 16, 'E' => 35, 'F' => 10, 'G' => 15] as $c => $w) {
         $sheet2->getColumnDimension($c)->setWidth($w);

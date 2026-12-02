@@ -14,16 +14,8 @@ if (empty($carrito) || !is_array($carrito)) {
 }
 
 try {
-    // Detectar tabla de cabecera
-    $tablas = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('cotizaciones','cotizacion')")->fetchAll(PDO::FETCH_COLUMN);
-    $tablaCab = in_array('cotizaciones', $tablas, true) ? 'cotizaciones' : (in_array('cotizacion', $tablas, true) ? 'cotizacion' : null);
-    if (!$tablaCab) {
-        throw new Exception('No existe la tabla de cotizaciones.');
-    }
-
     $pdo->beginTransaction();
 
-    // Validar stock y calcular total real
     $stmtEq = $pdo->prepare("SELECT id, precio_unitario, stock, marca, modelo FROM equipos WHERE id = ?");
     $total = 0;
     $itemsValidados = [];
@@ -52,9 +44,9 @@ try {
         ];
     }
 
-    $stmt = $pdo->prepare("INSERT INTO $tablaCab (nombre_cliente, total) VALUES (?, ?)");
+    $stmt = $pdo->prepare("INSERT INTO cotizaciones (nombre_cliente, total) VALUES (?, ?)");
     $stmt->execute([$cliente, $total]);
-    $cot_id = $pdo->lastInsertId();
+    $cot_id = (int)$pdo->query("SELECT cotizaciones_seq.CURRVAL FROM dual")->fetchColumn();
 
     $stmtDetalle = $pdo->prepare("INSERT INTO detalles_cotizacion (cotizacion_id, equipo_id, cantidad, precio_linea) VALUES (?, ?, ?, ?)");
     $stmtStock = $pdo->prepare("UPDATE equipos SET stock = stock - ? WHERE id = ? AND stock >= ?");
