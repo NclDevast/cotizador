@@ -15,7 +15,7 @@ async function cargarEquipos() {
         renderizarTabla(inventarioGlobal);
     } catch (error) {
         console.error("Error al cargar el inventario: ", error);
-        document.getElementById('tablaEquipos').innerHTML = '<tr><td colspan="6" class="text-center text-danger">Error de conexión con el servidor.</td></tr>';
+        document.getElementById('tablaEquipos').innerHTML = '<tr><td colspan="5" class="text-center text-danger">Error de conexión con el servidor.</td></tr>';
     }
 }
 
@@ -51,7 +51,7 @@ function renderizarTabla(arrayEquipos) {
     });
 
     if (arrayEquipos.length === 0) {
-        html = '<tr><td colspan="6" class="text-center text-muted">No se encontraron equipos en el inventario.</td></tr>';
+        html = '<tr><td colspan="5" class="text-center text-muted">No se encontraron equipos en el inventario.</td></tr>';
     }
 
     document.getElementById('tablaEquipos').innerHTML = html;
