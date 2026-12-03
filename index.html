@@ -92,10 +92,12 @@
     </div>
 
     <script>
+        // Credenciales por defecto (demo educativo / deploy estático)
+        const DEFAULT_USER = { email: 'admin@administrador.com', password: 'admin123' };
+
         document.getElementById('formLogin').addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            // Capturamos los elementos del DOM
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value.trim();
             const btnSubmit = document.getElementById('btnSubmit');
@@ -105,60 +107,29 @@
             const textoError = document.getElementById('textoError');
             const loginCard = document.getElementById('loginCard');
 
-            // 1. Limpiar estado de errores previos
             alertaError.classList.add('d-none');
             loginCard.classList.remove('shake');
-
-            // 2. Activar modo "Cargando..."
             btnSubmit.disabled = true;
             spinner.classList.remove('d-none');
             btnText.innerText = 'Verificando...';
 
-            try {
-                // 3. Consultar a la API en PHP
-                const respuesta = await fetch('api/auth.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email, password: password })
-                });
+            await new Promise(r => setTimeout(r, 300));
 
-                const data = await respuesta.json();
-
-                // 4. Evaluar la respuesta del servidor
-                if (respuesta.ok && data.estado === 'exitoso') {
-                    // Éxito: Cambiamos visualmente el botón a verde y redirigimos
-                    btnText.innerText = '¡Acceso Concedido!';
-                    btnSubmit.classList.replace('btn-espe', 'btn-success');
-                    spinner.classList.add('d-none');
-                    
-                    setTimeout(() => {
-                        window.location.href = 'dashboard.html';
-                    }, 600); // Pequeña pausa de medio segundo por UX
-
-                } else {
-                    // Error: Lanzar la función que maneja la alerta visual
-                    mostrarError(data.mensaje || 'Credenciales incorrectas');
-                }
-
-            } catch (error) {
-                mostrarError('Error de comunicación con el servidor.');
-            } finally {
-                // 5. Devolver el botón a la normalidad si hubo error
-                if(btnText.innerText !== '¡Acceso Concedido!') {
-                    btnSubmit.disabled = false;
-                    spinner.classList.add('d-none');
-                    btnText.innerText = 'Ingresar';
-                }
-            }
-
-            // Función auxiliar para mostrar el error y animar la tarjeta
-            function mostrarError(mensaje) {
-                textoError.innerText = mensaje;
+            const ok = email.toLowerCase() === DEFAULT_USER.email.toLowerCase() && password === DEFAULT_USER.password;
+            if (ok) {
+                sessionStorage.setItem('ct_session', JSON.stringify({ email: DEFAULT_USER.email, ts: Date.now() }));
+                btnText.innerText = '¡Acceso Concedido!';
+                btnSubmit.classList.replace('btn-espe', 'btn-success');
+                spinner.classList.add('d-none');
+                setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
+            } else {
+                textoError.innerText = 'Credenciales incorrectas. Demo: admin@administrador.com / admin123';
                 alertaError.classList.remove('d-none');
-                
-                // Truco de JS para forzar que la animación CSS se repita si el usuario se equivoca 2 veces seguidas
-                void loginCard.offsetWidth; 
+                void loginCard.offsetWidth;
                 loginCard.classList.add('shake');
+                btnSubmit.disabled = false;
+                spinner.classList.add('d-none');
+                btnText.innerText = 'Ingresar';
             }
         });
     </script>
